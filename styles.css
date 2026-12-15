@@ -211,3 +211,30 @@ b {
     padding: 18px;
   }
 }
+
+/* Touch-sized evaluation controls with native radio keyboard support. */
+#f fieldset {
+  border: 0;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+#f legend { font-weight: 600; margin-bottom: 5px; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice { position: relative; padding: 0; border: 0; flex: 1 0 auto; }
+.choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.choice span {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 8px;
+  border: 1px solid #b7cbc4;
+  border-radius: 9px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 15px;
+}
+.choice:hover span { border-color: #12584f; }
+.choice input:checked + span { background: #12584f; color: white; font-weight: 600; }
+.choice input:focus-visible + span { outline: 3px solid #de9229; outline-offset: 1px; }
+#f .extra { padding: 10px 0; }
+#f .go { margin-top: 5px; width: 100%; }

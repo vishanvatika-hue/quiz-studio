@@ -53,7 +53,7 @@ function analytics() {
             name,
             r.difficulty + "/5",
             correct ? "Correct" : "Incorrect",
-            r.reaction,
+            r.reaction || "Unrated",
             r.method,
             r.verdict,
             r.savedAt?.slice(0, 7),
@@ -84,7 +84,7 @@ function analytics() {
      .sort((a, b) => a.r.enjoyment - b.r.enjoyment)
      .map(
        ({ item, r, name }) =>
-         `<p><strong>${escapeText(r.enjoyment)}/5</strong> · ${name} · ${item.prompt} ${item.options.length === 2 ? item.options.join(" / ") : ""}<br>${escapeText(r.verdict)} · ${escapeText(r.reaction)} · ${escapeText(r.notes)}</p>`,
+         `<p><strong>${escapeText(r.enjoyment)}/5</strong> · ${name} · ${item.prompt} ${item.options.length === 2 ? item.options.join(" / ") : ""}<br>${escapeText(r.verdict)} · ${escapeText(r.reaction || "Unrated")} · ${escapeText(r.notes)}</p>`,
      )
      .join("")}</details>`;
             })
