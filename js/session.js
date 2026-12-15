@@ -31,58 +31,22 @@ function resumeQuiz() {
       resumeQuiz,
     );
   let j = review.answers.length;
-  if (j && !review.answers[j - 1].seen) {
-    response = review.answers[j - 1];
-    question = currentQuiz.questions[j - 1];
-    return panel(
-      "<h2>" +
-        (response.choice === question.answer
-          ? "Correct"
-          : "Answer · " + question.answer) +
-        "</h2><p>Your answer · " +
-        escapeText(response.choice) +
-        "</p><div class=note>" +
-        question.explanation +
-        '</div><button class=go onclick="response.seen=true;save();resumeQuiz()">Continue →</button>',
-    );
-  }
-  if (j < 10) {
-    question = currentQuiz.questions[j];
-    start = Date.now();
-    return panel(
-      "<p>Question " +
-        (j + 1) +
-        " / 10</p><progress max=10 value=" +
-        j +
-        "></progress><h2>" +
-        question.prompt +
-        "</h2>" +
-        question.options
-          .map(
-            (v, k) =>
-              '<button class=opt onclick="selectAnswer(' +
-              k +
-              ')">' +
-              String.fromCharCode(65 + k) +
-              " &nbsp; " +
-              v +
-              "</button>",
-          )
-          .join(""),
-    );
-  }
+  if (j && !review.answers[j - 1].seen) return reveal(j - 1);
+  if (j < currentQuiz.questions.length) return showQuestion(j);
   let score = review.answers.filter(
     (r, k) => r.choice === currentQuiz.questions[k].answer,
   ).length;
   // Rate the round before reviewing individual questions.
-  if (!review.verdict)
-    return renderForm(
+  if (!review.verdict) {
+    renderForm(
       score + "/10 correct · Rate the round",
       roundFields,
       review,
       resumeQuiz,
       true,
     );
+    return addBackButton(j - 1);
+  }
   j = review.answers.findIndex((r) => !r.verdict);
   if (j < 0) {
     review.finished = true;
@@ -138,21 +102,64 @@ function resumeQuiz() {
     true,
   );
 }
+
+// Navigation never removes a saved answer. Replace only the edited slot.
+let position;
+function addBackButton(index) {
+  if (index < 0) return;
+  const button = document.createElement("button");
+  button.textContent = "← Back";
+  button.onclick = () => showQuestion(index);
+  document
+    .querySelector("#view section")
+    .prepend(button, document.createElement("br"));
+}
+function showQuestion(index, selected = review.answers[index]?.choice) {
+  position = index;
+  question = currentQuiz.questions[index];
+  start = Date.now();
+  const saved = review.answers[index];
+  panel(`<p>Question ${index + 1} / ${currentQuiz.questions.length}</p>
+ <progress max="${currentQuiz.questions.length}" value="${index + 1}"></progress>
+ <h2>${question.prompt}</h2>
+ ${question.options.map((option, k) => `<button class="opt ${option === selected ? "on" : ""}" aria-pressed="${option === selected}" onclick="selectAnswer(${k})">${String.fromCharCode(65 + k)} &nbsp; ${option}</button>`).join("")}
+ ${saved ? '<button class="go" onclick="resumeQuiz()">Return to quiz →</button>' : ""}`);
+  addBackButton(index - 1);
+}
+function reveal(index) {
+  const answer = review.answers[index],
+    item = currentQuiz.questions[index];
+  panel(`<h2>${answer.choice === item.answer ? "Correct" : "Answer · " + item.answer}</h2>
+ <p>Your answer · ${escapeText(answer.choice)}</p>
+ <div class="note">${item.explanation}</div>
+ <button class="go" onclick="continueAfterAnswer(${index})">Continue →</button>`);
+  addBackButton(index);
+}
+function continueAfterAnswer(index) {
+  review.answers[index].seen = true;
+  save();
+  resumeQuiz();
+}
 function selectAnswer(k) {
-  response = {
+  const index = position;
+  const original = review.answers[index];
+  const draft = {
     id: question.id,
     choice: question.options[k],
     ms: Date.now() - start,
   };
-  renderForm(
-    "How did you answer?",
-    answerFields(response.choice),
-    response,
-    () => {
-      review.answers.push(response);
-      save();
-      resumeQuiz();
-    },
-  );
+  if (original) {
+    draft.firstAttempt = original.firstAttempt ?? {
+      choice: original.choice,
+      ms: original.ms,
+      method: original.method,
+    };
+  }
+  renderForm("How did you answer?", answerFields(draft.choice), draft, () => {
+    review.answers[index] = draft;
+    save();
+    reveal(index);
+  });
+  addBackButton(index);
 }
 chooseReviewer();
