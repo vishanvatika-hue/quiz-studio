@@ -40,7 +40,7 @@ function resumeQuiz() {
           ? "Correct"
           : "Answer · " + question.answer) +
         "</h2><p>Your answer · " +
-        response.choice +
+        escapeText(response.choice) +
         "</p><div class=note>" +
         question.explanation +
         '</div><button class=go onclick="response.seen=true;save();resumeQuiz()">Continue →</button>',
@@ -91,7 +91,7 @@ function resumeQuiz() {
       "<h1>" +
         score +
         "/10 correct</h1><p>" +
-        review.verdict +
+        escapeText(review.verdict) +
         " · " +
         review.answers.filter((r) => r.gold).length +
         " question nominations</p>" +
@@ -101,13 +101,13 @@ function resumeQuiz() {
               "<details><summary>" +
               (k + 1) +
               ". " +
-              r.verdict +
+              escapeText(r.verdict) +
               " · " +
               currentQuiz.questions[k].answer +
               "</summary>" +
               currentQuiz.questions[k].prompt +
               "<p>Enjoyment " +
-              r.enjoyment +
+              escapeText(r.enjoyment) +
               "/5 · " +
               escapeText(r.notes) +
               "</p></details>",
@@ -126,7 +126,7 @@ function resumeQuiz() {
       "</h2><p>" +
       question.options.join(" · ") +
       "</p>Your answer · " +
-      response.choice +
+      escapeText(response.choice) +
       "<div class=note>" +
       question.answer +
       " — " +

@@ -6,16 +6,18 @@ const read = (key) => JSON.parse(localStorage.getItem(key) || "{}");
 let reviewer, reviews, key;
 
 function chooseReviewer() {
+  pairingPanel();
   const legacy =
     Object.keys(read(legacyKey)).length &&
     !localStorage.getItem("studio.legacyOwner");
   $("view").innerHTML = `<section><small>QUIZ STUDIO / REVIEW DESK</small>
  <h1>Who’s reviewing?</h1><p>Choose your name to resume your own quizzes.</p>
  <div class=row>${people.map((name) => `<button class=go onclick="startProfile('${name}')">${name} →</button>`).join("")}</div>
- <p>Both profiles are accessible on this browser. No password or device sync.</p>
+ <p>Use a trusted browser. Pairing shares existing local reviews for the selected person.</p>
  ${legacy ? "<label><input id=claim type=checkbox> Assign previous unnamed reviews to the person I select</label>" : ""}</section>`;
 }
-function startProfile(name) {
+async function startProfile(name) {
+  code = $("pair").value.trim() || code;
   reviewer = name;
   key = profileKey(name);
   reviews = read(key);
@@ -31,6 +33,12 @@ function startProfile(name) {
   }
   $("profile").hidden = $("export").hidden = false;
   $("profile").textContent = name + " · Switch";
+  $("view").innerHTML = "<p>Opening your reviews…</p>";
+  try {
+    await connectProfile();
+  } catch (error) {
+    pauseSync(error);
+  }
   home();
 }
 
@@ -43,6 +51,7 @@ const escapeText = (s) =>
 function save() {
   try {
     localStorage.setItem(key, JSON.stringify(reviews));
+    queueSave(currentQuiz.id);
   } catch {
     $("foot").textContent =
       "Storage unavailable. Export reviews before leaving.";

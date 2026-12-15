@@ -27,14 +27,19 @@ function filters() {
   );
 }
 function analytics() {
-  show(`<h1>Review insights</h1>${filters()}<label>Reviews from<select id=scope><option>${reviewer}</option><option>Both on this browser</option></select></label>
+  show(`<h1>Review insights</h1>${filters()}<label>Reviews from<select id=scope><option>${reviewer}</option><option>${cloudReady ? "Both reviewers" : "Both on this browser"}</option></select></label>
  <label>Compare by<select id=dimension>${["Format", "Topic", "Quiz", "Reviewer", "Difficulty", "Correctness", "Reaction", "Answer method", "Decision", "Month"].map((x) => "<option>" + x + "</option>").join("")}</select></label><div id=report></div>`);
   function render() {
     const groups = new Map(),
       unique = new Set();
     let count = 0;
     for (const name of $("scope").selectedIndex ? people : [reviewer]) {
-      const records = name === reviewer ? reviews : read(profileKey(name));
+      const records =
+        name === reviewer
+          ? reviews
+          : cloudReady
+            ? peerReviews
+            : read(profileKey(name));
       for (const quiz of quizzes) {
         if (subject && category(quiz) !== subjects[subject]) continue;
         quiz.questions.forEach((item, i) => {
@@ -66,7 +71,7 @@ function analytics() {
       mean: rows.reduce((s, x) => s + Number(x.r.enjoyment), 0) / rows.length,
     })).sort((a, b) => b.mean - a.mean);
     $("report").innerHTML =
-      `<p>${count} ratings across ${unique.size} questions · Expand a group to see individual feedback. Both profiles includes all saved ratings, even before you finish the same round.</p>` +
+      `<p>${count} ratings across ${unique.size} questions · Expand a group to see individual feedback. Combined view includes all saved ratings, even before you finish the same round.</p>` +
       (stats.length
         ? stats
             .map(({ label, rows, mean }) => {
@@ -79,7 +84,7 @@ function analytics() {
      .sort((a, b) => a.r.enjoyment - b.r.enjoyment)
      .map(
        ({ item, r, name }) =>
-         `<p><strong>${r.enjoyment}/5</strong> · ${name} · ${item.prompt} ${item.options.length === 2 ? item.options.join(" / ") : ""}<br>${escapeText(r.verdict)} · ${escapeText(r.reaction)} · ${escapeText(r.notes)}</p>`,
+         `<p><strong>${escapeText(r.enjoyment)}/5</strong> · ${name} · ${item.prompt} ${item.options.length === 2 ? item.options.join(" / ") : ""}<br>${escapeText(r.verdict)} · ${escapeText(r.reaction)} · ${escapeText(r.notes)}</p>`,
      )
      .join("")}</details>`;
             })

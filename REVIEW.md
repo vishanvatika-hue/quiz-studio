@@ -31,3 +31,11 @@ The [database setup](supabase/setup.sql), [seed](supabase/seed.sql) and [databas
 ## Comparing tastes
 
 [Food and Drink](data/food.js) and [Science and Nature](data/science.js) each contain five matched rounds. Use [Analytics](js/insights.js) to compare recall, clues, explanation, comparison and application. Two ratings on one question count as two ratings and one distinct item. Each saved editorial verdict counts even in a partly reviewed round. The combined view includes both local profiles, so avoid opening it until you have both played. The database seed is still geography only.
+
+## Shared sync (optional)
+
+Run only [pair.sql](supabase/pair.sql) in the project SQL editor. Keep the generated pairing_code private. Running it again invalidates the previous code and preserves shared data. This flow is independent of the older setup.sql and seed.sql prototype. Content stays in the website and review records reference its stable IDs.
+
+Enter the code on a trusted device, then select a profile. Open each profile containing earlier reviews once to sync it. Wait for the saved status before switching. Reload to pick up changes from another device. After a connection failure reload and select the same profile to retry. Export the local review before resolving a conflict if you want a portable backup.
+
+Anyone with the code can read and change both profiles. It is stored in browser storage shared with other pages on this origin. Forget code removes it from this browser only. Local review copies remain. Avoid storing sensitive notes.
