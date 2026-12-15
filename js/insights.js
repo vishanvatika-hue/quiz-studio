@@ -20,7 +20,7 @@ function filters() {
     subjects
       .map(
         (name, i) =>
-          `<button class="${subject === i ? "on" : ""}" onclick="subject=${i};home(${page})">${name}</button>`,
+          `<button class="${subject === i ? "on" : ""}" onclick="subject=${i};rememberFilter('topic',subject);home(${page})">${name}</button>`,
       )
       .join("") +
     "</div>"
@@ -43,7 +43,7 @@ function analytics() {
       for (const quiz of quizzes) {
         if (subject && category(quiz) !== subjects[subject]) continue;
         quiz.questions.forEach((item, i) => {
-          const r = records[quiz.id]?.answers[i];
+          const r = evaluationFor(records[quiz.id],item); if(r && (r.stamp??baseline[item.id])!==itemStamp(item))return;
           if (!r?.verdict || r.id !== item.id) return;
           const correct = r.choice === item.answer;
           const label = [
@@ -92,6 +92,10 @@ function analytics() {
         : "<p>Complete a question review to see your first result.</p>") +
       "<p>Compare the same format in both subjects before changing the next batch. Each new format has one quiz per topic, so small differences may reflect the particular questions.</p>";
   }
-  $("scope").onchange = $("dimension").onchange = render;
+  for(const id of ["scope","dimension"]){
+    const el=$(id);
+    el.selectedIndex=read(filterKey())[id]||0;
+    el.onchange=()=>{rememberFilter(id,el.selectedIndex);render()};
+  }
   render();
 }

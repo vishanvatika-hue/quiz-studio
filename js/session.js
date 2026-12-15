@@ -5,9 +5,21 @@ let currentQuiz,
   response,
   start,
   page = 0;
+let single=false;
 function openQuiz(k) {
+ single=false;
   currentQuiz = quizzes[k];
   review = reviews[currentQuiz.id] ??= { answers: [] };
+  if(quizStatus(currentQuiz)==="Updated"){
+   if(!confirm("Start the updated round? Unchanged questions retain their reviews."))return;
+   const standalone={...review.standalone};
+   for(const item of currentQuiz.questions){
+     const prior=evaluationFor(review,item);
+     if(prior)standalone[item.id]=prior;
+   }
+   review=reviews[currentQuiz.id]={answers:[],standalone,previousRound:{...review,previousRound:undefined,standalone:undefined}};
+  }
+  review.stamp=quizStamp(currentQuiz);
   resumeQuiz();
 }
 function panel(html) {
@@ -47,6 +59,14 @@ function resumeQuiz() {
     );
     return addBackButton(j - 1);
   }
+  // Carry over editorial ratings without replacing this round's gameplay.
+  review.answers.forEach((answer,i)=>{
+   const prior=review.standalone?.[answer.id];
+   if(!answer.verdict && prior?.verdict && (prior.stamp??baseline[answer.id])===itemStamp(currentQuiz.questions[i])){
+    const gameplay={...answer};
+    Object.assign(answer,prior,gameplay);
+   }
+  });
   j = review.answers.findIndex((r) => !r.verdict);
   if (j < 0) {
     review.finished = true;
@@ -82,6 +102,10 @@ function resumeQuiz() {
   }
   question = currentQuiz.questions[j];
   response = review.answers[j];
+  editorialForm(j,resumeQuiz);
+}
+function editorialForm(j,done){
+  response.stamp=itemStamp(question);
   renderForm(
     "Review " +
       (j + 1) +
@@ -98,7 +122,7 @@ function resumeQuiz() {
       "</div><h2>Editorial review",
     questionFields,
     response,
-    resumeQuiz,
+    done,
     true,
   );
 }
@@ -118,13 +142,13 @@ function showQuestion(index, selected = review.answers[index]?.choice) {
   position = index;
   question = currentQuiz.questions[index];
   start = Date.now();
-  const saved = review.answers[index];
+  const saved = single?null:review.answers[index];
   panel(`<p>Question ${index + 1} / ${currentQuiz.questions.length}</p>
  <progress max="${currentQuiz.questions.length}" value="${index + 1}"></progress>
  <h2>${question.prompt}</h2>
  ${question.options.map((option, k) => `<button class="opt ${option === selected ? "on" : ""}" aria-pressed="${option === selected}" onclick="selectAnswer(${k})">${String.fromCharCode(65 + k)} &nbsp; ${option}</button>`).join("")}
  ${saved ? '<button class="go" onclick="resumeQuiz()">Return to quiz →</button>' : ""}`);
-  addBackButton(index - 1);
+  if(!single)addBackButton(index - 1);
 }
 function reveal(index) {
   const answer = review.answers[index],
@@ -142,9 +166,9 @@ function continueAfterAnswer(index) {
 }
 function selectAnswer(k) {
   const index = position;
-  const original = review.answers[index];
+  const original = single?null:review.answers[index];
   const draft = {
-    id: question.id,
+    id: question.id, stamp:itemStamp(question),
     choice: question.options[k],
     ms: Date.now() - start,
   };
@@ -156,10 +180,32 @@ function selectAnswer(k) {
     };
   }
   renderForm("How did you answer?", answerFields(draft.choice), draft, () => {
+    if(single){
+      response=draft;
+      return editorialForm(index,()=>{
+        review.standalone??={};
+        review.standalone[question.id]=draft;
+        save();
+        home(1);
+      });
+    }
     review.answers[index] = draft;
     save();
     reveal(index);
   });
   addBackButton(index);
+}
+// A standalone rating must never add an answer to the scored round.
+function reviewOne(k,index){
+ single=true;
+ currentQuiz=quizzes[k];
+ review=reviews[currentQuiz.id]??={answers:[]};
+ question=currentQuiz.questions[index];
+ const played=review.answers.find(r=>r.id===question.id);
+ if(played && (played.stamp??baseline[question.id])===itemStamp(question)){
+  response={...played};
+  return editorialForm(index,()=>{Object.assign(played,response);save();home(1)});
+ }
+ showQuestion(index,null);
 }
 chooseReviewer();
