@@ -1,0 +1,29 @@
+# Reviewing Quiz Studio
+
+Start with [the evaluation rubric](js/rubric.js). Each line describes one input. In `["fit", "Quiz fit"]`, the first value is the saved key and the second is what reviewers see. A third value supplies choices. Without it the form uses 1–5.
+
+| What you want to inspect | Where to look |
+| --- | --- |
+| Question text, answer, distractors and explanation | [Geography](data/geography.js) — search for GEO-01-1 |
+| Title, quiz and individual question ratings | [Rubric](js/rubric.js) |
+| How the quiz moves between steps | [Session](js/session.js) — start at resumeQuiz |
+| How a rating becomes a saved value | [Form](js/form.js) |
+| Search, progress, nominations and analytics | [Catalogue](js/catalog.js) |
+| Saving on this device and exporting JSON | [Storage](js/storage.js) |
+| Fonts, colours and mobile layout | [Styles](styles.css) |
+| Page structure and script load order | [Entry page](index.html) |
+
+## Trace a review
+
+1. Open a quiz. The title rating comes first.
+2. Select an answer. The app records the time and asks how you chose it before showing the explanation.
+3. Rate the round, then review the questions one by one.
+4. A golden nomination is a personal flag. It does not mean a second reviewer has approved the item.
+
+## Check a change
+
+Download the full repository and unzip it. Open index.html alongside its folders. No build step is needed. Try a quiz, refresh midway and check that Resume returns to your next step. Nominate a question and check Golden bank and Export reviews.
+
+The public site saves reviews in this browser under studio.geo.v1. Different devices and origins have separate storage. Keep quiz IDs, question order and saved keys stable for existing reviews. Export before changing content. Treat question data as trusted code and never commit secrets or personal reviews.
+
+The [database setup](supabase/setup.sql), [seed](supabase/seed.sql) and [database checks](tests/check.mjs) are separate from the browser preview. If you change the browser question bank, update the seed separately before deploying the database.
