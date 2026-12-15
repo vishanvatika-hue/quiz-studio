@@ -104,22 +104,27 @@ function resumeQuiz() {
   response = review.answers[j];
   editorialForm(j,resumeQuiz);
 }
-function editorialForm(j,done){
-  response.stamp=itemStamp(question);
+// Show the same answer breakdown in standalone and full-round reviews.
+function reviewOptions(item, choice) {
+  const wrong = item.options.filter(option => option !== item.answer);
+  const label = option => escapeText(option) +
+    (choice === option ? " <b>· Your answer</b>" : "");
+
+  return `<div class="note">
+    <small>Correct answer</small><br>
+    <strong>${label(item.answer)}</strong>
+    <div>${escapeText(item.explanation)}</div>
+  </div>
+  <strong>${wrong.length === 1 ? "Distractor" : "Distractors"}</strong>
+  <ul>${wrong.map(option => `<li>${label(option)}</li>`).join("")}</ul>`;
+}
+
+function editorialForm(j, done) {
+  response.stamp = itemStamp(question);
   renderForm(
-    "Review " +
-      (j + 1) +
-      "/10 · " +
-      question.prompt +
-      "</h2><p>" +
-      question.options.join(" · ") +
-      "</p>Your answer · " +
-      escapeText(response.choice) +
-      "<div class=note>" +
-      question.answer +
-      " — " +
-      question.explanation +
-      "</div><h2>Editorial review",
+    `Review ${j + 1}/${currentQuiz.questions.length} · ${escapeText(question.prompt)}</h2>
+    ${reviewOptions(question, response.choice)}
+    <h2>Editorial review`,
     questionFields,
     response,
     done,
