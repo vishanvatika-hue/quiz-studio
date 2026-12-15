@@ -39,7 +39,7 @@ function resumeQuiz() {
         (response.choice === question.answer
           ? "Correct"
           : "Answer · " + question.answer) +
-        "</h2><p>Your selectAnswer · " +
+        "</h2><p>Your answer · " +
         response.choice +
         "</p><div class=note>" +
         question.explanation +
@@ -125,7 +125,7 @@ function resumeQuiz() {
       question.prompt +
       "</h2><p>" +
       question.options.join(" · ") +
-      "</p>Your selectAnswer · " +
+      "</p>Your answer · " +
       response.choice +
       "<div class=note>" +
       question.answer +
@@ -144,10 +144,15 @@ function selectAnswer(k) {
     choice: question.options[k],
     ms: Date.now() - start,
   };
-  renderForm("How did you answer?", answerFields(response.choice), response, () => {
-    review.answers.push(response);
-    save();
-    resumeQuiz();
-  });
+  renderForm(
+    "How did you answer?",
+    answerFields(response.choice),
+    response,
+    () => {
+      review.answers.push(response);
+      save();
+      resumeQuiz();
+    },
+  );
 }
-home();
+chooseReviewer();

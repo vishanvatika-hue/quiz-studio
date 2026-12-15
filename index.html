@@ -8,13 +8,17 @@
   <header>
     <strong>◉ &nbsp;Quiz Studio</strong>
     <nav id="nav"></nav>
-    <button onclick="download()">Export reviews ↓</button>
+    <button id="profile" hidden onclick="location.reload()"></button
+    ><button id="export" hidden onclick="download()">Export reviews ↓</button>
   </header>
   <main id="view"></main>
   <footer id="foot">
     Local preview · Reviews saved in this browser only · Draft questions
   </footer>
   <script src="data/geography.js"></script>
+  <script src="data/food.js"></script>
+  <script src="data/science.js"></script>
+  <script src="js/insights.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/rubric.js"></script>
   <script src="js/catalog.js"></script>

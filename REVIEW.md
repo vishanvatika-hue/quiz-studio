@@ -24,6 +24,10 @@ Start with [the evaluation rubric](js/rubric.js). Each line describes one input.
 
 Download the full repository and unzip it. Open index.html alongside its folders. No build step is needed. Try a quiz, refresh midway and check that Resume returns to your next step. Nominate a question and check Golden bank and Export reviews.
 
-The public site saves reviews in this browser under studio.geo.v1. Different devices and origins have separate storage. Keep quiz IDs, question order and saved keys stable for existing reviews. Export before changing content. Treat question data as trusted code and never commit secrets or personal reviews.
+The public site saves each profile separately in this browser under studio.review.v2. The optional checkbox assigns old studio.geo.v1 reviews to one profile. The name picker is for convenience and provides no access control. Different devices and origins have separate storage. Keep quiz IDs, question order and saved keys stable for existing reviews. Export before changing content. Treat question data as trusted code and never commit secrets or personal reviews.
 
 The [database setup](supabase/setup.sql), [seed](supabase/seed.sql) and [database checks](tests/check.mjs) are separate from the browser preview. If you change the browser question bank, update the seed separately before deploying the database.
+
+## Comparing tastes
+
+[Food and Drink](data/food.js) and [Science and Nature](data/science.js) each contain five matched rounds. Use [Analytics](js/insights.js) to compare recall, clues, explanation, comparison and application. Two ratings on one question count as two ratings and one distinct item. Each saved editorial verdict counts even in a partly reviewed round. The combined view includes both local profiles, so avoid opening it until you have both played. The database seed is still geography only.

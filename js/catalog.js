@@ -29,13 +29,16 @@ function home(tabIndex = 0) {
   // Collection, analytics and searchable banks share the same review records.
   if (tabIndex === 0)
     show(
-      "<aside><small>GEOGRAPHY &nbsp; / &nbsp; COLLECTION 01</small><h1>Review desk</h1>" +
+      "<aside><small>QUIZ STUDIO · 3 TOPICS</small><h1>Review desk</h1>" +
         complete.length +
-        " of 10 quizzes complete &nbsp; · &nbsp; " +
+        " of 20 quizzes complete &nbsp; · &nbsp; " +
         done.length +
-        " of 100 questions reviewed</aside><div class=row><h2>Quiz collection</h2><small>10 questions per round</small></div><div class=grid>" +
+        " of 200 questions reviewed</aside><div class=row><h2>Quiz collection</h2><small>10 questions per round</small></div>" +
+        filters() +
+        "<div class=grid>" +
         quizzes
           .map((quiz, quizIndex) => {
+            if (subject && category(quiz) !== subjects[subject]) return "";
             let progressRecord = reviews[quiz.id];
             return (
               "<article><small>" +
@@ -60,43 +63,7 @@ function home(tabIndex = 0) {
           .join("") +
         "</div>",
     );
-  else if (tabIndex === 3)
-    show(
-      "<h1>Analytics</h1><p>" +
-        done.length +
-        " reviewed · " +
-        gold.length +
-        " golden nominations · " +
-        done.filter((row) => row.evaluation.choice === row.item.answer).length +
-        " correct among reviewed questions</p>" +
-        quizzes
-          .map((quiz) => {
-            let quizReviews = done.filter((row) => row.quiz === quiz);
-            return (
-              "<article><h3>" +
-              quiz.title +
-              "</h3><progress max=10 value=" +
-              quizReviews.length +
-              "></progress><p>" +
-              quizReviews.length +
-              "/10 reviewed · " +
-              quizReviews.filter((row) =>
-                ["Exceptional", "Approve"].includes(row.evaluation.verdict),
-              ).length +
-              " approved · Mean enjoyment " +
-              (quizReviews.length
-                ? (
-                    quizReviews.reduce(
-                      (s, row) => s + Number(row.evaluation.enjoyment),
-                      0,
-                    ) / quizReviews.length
-                  ).toFixed(1) + "/5"
-                : "—") +
-              "</p></article>"
-            );
-          })
-          .join(""),
-    );
+  else if (tabIndex === 3) analytics();
   else {
     show(
       "<h1>" +
