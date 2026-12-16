@@ -10,11 +10,17 @@ function chooseReviewer() {
   const legacy =
     Object.keys(read(legacyKey)).length &&
     !localStorage.getItem("studio.legacyOwner");
-  $("view").innerHTML = `<section><small>QUIZ STUDIO / REVIEW DESK</small>
- <h1>Who’s reviewing?</h1><p>Choose your name to resume your own quizzes.</p>
- <div class=row>${people.map((name) => `<button class=go onclick="startProfile('${name}')">${name} →</button>`).join("")}</div>
- <p>Use a trusted browser. Pairing shares existing local reviews for the selected person.</p>
- ${legacy ? "<label><input id=claim type=checkbox> Assign previous unnamed reviews to the person I select</label>" : ""}</section>`;
+  $("view").innerHTML = `<section class="picker">
+    <h1>Who’s reviewing?</h1>
+    <p>Choose your profile to pick up where you left off.</p>
+    ${legacy ? "<label><input id=claim type=checkbox> Assign previous unnamed reviews to the person I select</label>" : ""}
+    <div class="profiles">${people.map((name) => `<button class="go" onclick="startProfile('${name}')">${name} →</button>`).join("")}</div>
+    <details id="pairSettings" ${code ? "" : "open"}>
+      <summary>${code ? "Browser paired · Manage sync" : "Pair this browser or continue locally"}</summary>
+      <p>On a trusted device, enter the code before choosing a profile to share its existing reviews.</p>
+    </details>
+  </section>`;
+  $("pairSettings").append(...$("syncStatus").childNodes);
 }
 async function startProfile(name) {
   code = $("pair").value.trim() || code;
