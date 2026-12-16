@@ -14,10 +14,32 @@ function show(html) {
   $("view").innerHTML = html;
   scrollTo(0, 0);
 }
-function fingerprint(value){let hash=2166136261;for(const char of JSON.stringify(value))hash=Math.imul(hash^char.charCodeAt(0),16777619);return (hash>>>0).toString(36)}
-function itemStamp(x){return fingerprint([x.id,x.version,x.prompt,x.options,x.answer,x.explanation])}
-function quizStamp(q){return fingerprint([q.title,q.brief,q.type,q.version,q.questions.map(itemStamp)])}
-const baseline={
+function fingerprint(value) {
+  let hash = 2166136261;
+  for (const char of JSON.stringify(value))
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return (hash >>> 0).toString(36);
+}
+function itemStamp(x) {
+  return fingerprint([
+    x.id,
+    x.version,
+    x.prompt,
+    x.options,
+    x.answer,
+    x.explanation,
+  ]);
+}
+function quizStamp(q) {
+  return fingerprint([
+    q.title,
+    q.brief,
+    q.type,
+    q.version,
+    q.questions.map(itemStamp),
+  ]);
+}
+const baseline = {
   "GEO-01": "ospivy",
   "GEO-01-1": "1k2qk90",
   "GEO-01-2": "c784vg",
@@ -237,77 +259,180 @@ const baseline={
   "SCI-05-7": "eb0sr0",
   "SCI-05-8": "192reh1",
   "SCI-05-9": "1c6flg9",
-  "SCI-05-10": "metk1e"
+  "SCI-05-10": "metk1e",
 };
 
-const filterKey=()=>profileKey(reviewer)+'.filters.'+page;
-function rememberFilter(field,value){
- localStorage.setItem(filterKey(),JSON.stringify({...read(filterKey()),[field]:value}));
+const filterKey = () => profileKey(reviewer) + ".filters." + page;
+function rememberFilter(field, value) {
+  localStorage.setItem(
+    filterKey(),
+    JSON.stringify({ ...read(filterKey()), [field]: value }),
+  );
 }
-function quizStatus(q){
- const r=reviews[q.id];
- if(!r?.appeal)return "Not started";
- if((r.stamp??baseline[q.id])!==quizStamp(q))return "Updated";
- return r.finished?"Reviewed":"In progress";
+function quizStatus(q) {
+  const r = reviews[q.id];
+  if (!r?.appeal) return "Not started";
+  if ((r.stamp ?? baseline[q.id]) !== quizStamp(q)) return "Updated";
+  return r.finished ? "Reviewed" : "In progress";
 }
-function evaluationFor(record,item){
- const candidates=[record?.standalone?.[item.id],record?.answers?.find(a=>a.id===item.id)];
- return candidates.filter(a=>a?.verdict).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)))[0];
+function evaluationFor(record, item) {
+  const candidates = [
+    record?.standalone?.[item.id],
+    record?.answers?.find((a) => a.id === item.id),
+  ];
+  return candidates
+    .filter((a) => a?.verdict)
+    .sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)))[0];
 }
-function itemStatus(q,item){
- const record=reviews[q.id], result=evaluationFor(record,item);
- if(result)return (result.stamp??baseline[item.id])===itemStamp(item)?"Reviewed":"Updated";
- return record?.answers?.some(a=>a.id===item.id)?"In progress":"Not started";
+function itemStatus(q, item) {
+  const record = reviews[q.id],
+    result = evaluationFor(record, item);
+  if (result)
+    return (result.stamp ?? baseline[item.id]) === itemStamp(item)
+      ? "Reviewed"
+      : "Updated";
+  return record?.answers?.some((a) => a.id === item.id)
+    ? "In progress"
+    : "Not started";
 }
-function matches(status,filter){
- if(!filter||filter==="All")return true;
- if(filter==="Unreviewed")return status==="Not started"||status==="In progress";
- return filter===status;
+function matches(status, filter) {
+  if (!filter || filter === "All") return true;
+  if (filter === "Unreviewed")
+    return status === "Not started" || status === "In progress";
+  return filter === status;
 }
-function statusPicker(statuses){
- const selected=read(filterKey()).status||"All";
- return `<label>My review status<select id=status onchange="rememberFilter('status',this.value);home(page)">`+
- ['All','Unreviewed','Not started','In progress','Updated','Reviewed'].map(label=>`<option value="${label}" ${selected===label?'selected':''}>${label} (${statuses.filter(s=>matches(s,label)).length})</option>`).join('')+'</select></label>';
+function statusPicker(statuses) {
+  const selected = read(filterKey()).status || "All";
+  return (
+    `<label>My review status<select id=status onchange="rememberFilter('status',this.value);home(page)">` +
+    ["All", "Unreviewed", "Not started", "In progress", "Updated", "Reviewed"]
+      .map(
+        (label) =>
+          `<option value="${label}" ${selected === label ? "selected" : ""}>${label} (${statuses.filter((s) => matches(s, label)).length})</option>`,
+      )
+      .join("") +
+    "</select></label>"
+  );
 }
-function home(tabIndex=0){
- page=tabIndex;
- const prefs=read(filterKey());
- subject=prefs.topic||0;
- if(page===3)return analytics();
- const filtered=quizzes.filter(q=>!subject||category(q)===subjects[subject]);
- const total=quizzes.filter(q=>quizStatus(q)==='Reviewed').length;
- const count=quizzes.flatMap(q=>q.questions.filter(item=>itemStatus(q,item)==='Reviewed')).length;
- if(page===0){
-  const cards=filtered.map(q=>{
-   const status=quizStatus(q);
-   if(!matches(status,prefs.status))return '';
-   const progress=q.questions.filter(item=>itemStatus(q,item)==='Reviewed').length;
-   const action={'Reviewed':'View review','Updated':'Review update','In progress':'Resume','Not started':'Start quiz'}[status];
-   return `<article><small>${q.id} · ${q.type}</small><h2>${q.title}</h2><p>${q.brief}</p>
-    <small>${status} · ${progress}/${q.questions.length} reviewed</small>
-    <button class=go onclick="openQuiz(${quizzes.indexOf(q)})">${action} →</button></article>`;
-  }).join('');
-  show(`<aside><small>${reviewer} · 3 TOPICS</small><h1>Review desk</h1>${total} of ${quizzes.length} quizzes complete · ${count} questions reviewed</aside>
-   ${filters()}${statusPicker(filtered.map(quizStatus))}<div class=grid>${cards||'<p>No quizzes match these filters.</p>'}</div>`);
-  return;
+function home(tabIndex = 0) {
+  page = tabIndex;
+  const prefs = read(filterKey());
+  subject = prefs.topic || 0;
+  if (page === 3) return analytics();
+  const filtered = quizzes.filter(
+    (q) => !subject || category(q) === subjects[subject],
+  );
+  const total = quizzes.filter((q) => quizStatus(q) === "Reviewed").length;
+  const count = quizzes.flatMap((q) =>
+    q.questions.filter((item) => itemStatus(q, item) === "Reviewed"),
+  ).length;
+  if (page === 0) return desk(filtered, prefs, total, count);
+  const golden = page === 2;
+  const rows = filtered
+    .flatMap((q) =>
+      q.questions.map((item, i) => ({
+        q,
+        item,
+        i,
+        status: itemStatus(q, item),
+        result: evaluationFor(reviews[q.id], item),
+      })),
+    )
+    .filter(
+      (row) => !golden || (row.result?.gold && row.status === "Reviewed"),
+    );
+  show(`<h1>${golden ? "Golden bank" : "Question bank"}</h1>${filters()}
+ ${
+   golden
+     ? "<p>Personal nominations pending joint review and fact checking.</p>" +
+       filtered
+         .filter((q) => quizStatus(q) === "Reviewed" && reviews[q.id].gold)
+         .map((q) => "<h3>★ " + q.title + "</h3>")
+         .join("")
+     : statusPicker(rows.map((row) => row.status))
  }
- const golden=page===2;
- const rows=filtered.flatMap(q=>q.questions.map((item,i)=>({q,item,i,status:itemStatus(q,item),result:evaluationFor(reviews[q.id],item)}))).filter(row=>!golden||(row.result?.gold&&row.status==='Reviewed'));
- show(`<h1>${golden?'Golden bank':'Question bank'}</h1>${filters()}
- ${golden?'<p>Personal nominations pending joint review and fact checking.</p>'+filtered.filter(q=>quizStatus(q)==='Reviewed'&&reviews[q.id].gold).map(q=>'<h3>★ '+q.title+'</h3>').join(''):statusPicker(rows.map(row=>row.status))}
  <input placeholder="Search questions" aria-label="Search questions" id=search><p id=count></p><div id=list></div>`);
- $('search').value=prefs.search||'';
- function list(){
-  const query=$('search').value.toLowerCase();
-  const results=rows.filter(({q,item,status})=>(golden||matches(status,prefs.status))&&[q.title,item.id,item.prompt,...item.options].join(' ').toLowerCase().includes(query));
-  $('count').textContent=results.length+' questions';
-  $('list').innerHTML=results.map(({q,item,i,status,result})=>`<article>
+  $("search").value = prefs.search || "";
+  function list() {
+    const query = $("search").value.toLowerCase();
+    const results = rows.filter(
+      ({ q, item, status }) =>
+        (golden || matches(status, prefs.status)) &&
+        [q.title, item.id, item.prompt, ...item.options]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+    );
+    $("count").textContent = results.length + " questions";
+    $("list").innerHTML = results
+      .map(
+        ({ q, item, i, status, result }) => `<article>
    <small>${q.title} · ${item.id} · ${status}</small><h3>${item.prompt}</h3>
-   ${item.options.length===2?item.options.join(' or '):''}
-   ${status==='Reviewed'?'':`<button class=go onclick="reviewOne(${quizzes.indexOf(q)},${i})">Review question →</button>`}
-   <details><summary>Show answer & feedback</summary><p>${item.options.join(' · ')}</p><strong>${item.answer}</strong><p>${item.explanation}</p>
-   ${result?(status==='Updated'?'Previous review · ':'')+escapeText(result.verdict)+' '+escapeText(result.notes):''}</details></article>`).join('');
- }
- $('search').oninput=()=>{rememberFilter('search',$('search').value);list()};
- list();
+   ${item.options.length === 2 ? item.options.join(" or ") : ""}
+   ${status === "Reviewed" ? "" : `<button class=go onclick="reviewOne(${quizzes.indexOf(q)},${i})">Review question →</button>`}
+   <details><summary>Show answer & feedback</summary><p>${item.options.join(" · ")}</p><strong>${item.answer}</strong><p>${item.explanation}</p>
+   ${result ? (status === "Updated" ? "Previous review · " : "") + escapeText(result.verdict) + " " + escapeText(result.notes) : ""}</details></article>`,
+      )
+      .join("");
+  }
+  $("search").oninput = () => {
+    rememberFilter("search", $("search").value);
+    list();
+  };
+  list();
+}
+
+function desk(filtered, prefs, total, count) {
+  show(`<div class="heading"><h1>Quizzes</h1><span>${total}/${quizzes.length} complete &nbsp; · &nbsp; ${count} questions reviewed</span></div>
+ ${filters()}
+ <div class="tools"><input id="search" type="search" placeholder="Search quizzes" aria-label="Search quizzes">
+ ${statusPicker(filtered.map(quizStatus))}
+ <select id="order" aria-label="Sort quizzes"><option>Resume first</option><option>Title A–Z</option><option>Most reviewed</option></select></div>
+ <div id="queue"></div>`);
+  const priority = ["In progress", "Updated", "Not started", "Reviewed"];
+  const rows = filtered
+    .filter((q) => matches(quizStatus(q), prefs.status))
+    .map((q) => ({
+      q,
+      status: quizStatus(q),
+      done: q.questions.filter((i) => itemStatus(q, i) === "Reviewed").length,
+    }));
+  $("search").value = prefs.search || "";
+  $("order").value = prefs.order || "Resume first";
+  function draw() {
+    const query = $("search").value.trim().toLowerCase();
+    const sort = [
+      (a, b) => priority.indexOf(a.status) - priority.indexOf(b.status),
+      (a, b) => a.q.title.localeCompare(b.q.title),
+      (a, b) => b.done - a.done,
+    ][$("order").selectedIndex];
+    const results = rows
+      .filter(({ q }) =>
+        [q.title, q.id, q.type, category(q), q.brief]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
+      .sort(sort);
+    $("queue").innerHTML =
+      results
+        .map(({ q, status, done }) => {
+          const action = ["Resume", "Review update", "Start", "View"][
+            priority.indexOf(status)
+          ];
+          return `<div class="quizRow">
+ <div><h3>${q.title}</h3><small class="topic t${subjects.indexOf(category(q))}">${category(q)}</small> <small>${q.type}</small>
+ <details><summary>${q.id} · About</summary>${q.brief}</details></div>
+ <span class="state s${priority.indexOf(status)}">${status}</span>
+ <div class="meter"><small>${done}/${q.questions.length} reviewed</small><progress aria-label="Questions reviewed" max="${q.questions.length}" value="${done}"></progress></div>
+ <button class="${status === "In progress" ? "go" : ""}" aria-label="${action} ${escapeText(q.title)}" onclick="openQuiz(${quizzes.indexOf(q)})">${action} →</button></div>`;
+        })
+        .join("") || "<p>No matching quizzes. Try another topic or filter.</p>";
+  }
+  for (const id of ["search", "order"])
+    $(id).oninput = () => {
+      rememberFilter(id, $(id).value);
+      draw();
+    };
+  draw();
 }

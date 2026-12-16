@@ -9,7 +9,13 @@ let cloudReady = false,
   peerReviews = {},
   writes = Promise.resolve(),
   pending = 0;
-const statusLine = (message) => ($("syncStatus").textContent = message);
+function statusLine(message) {
+  const local = message.startsWith("Local only");
+  const saved = message.startsWith("Saved") || message.startsWith("Shared");
+  $("syncStatus").textContent = local ? message : "";
+  $("syncBadge").textContent = local ? "" : saved ? "● Synced" : message;
+  $("syncBadge").title = message;
+}
 const stampKey = (id) => key + ".sync." + id;
 async function rpc(params = {}) {
   const res = await fetch(endpoint, {
